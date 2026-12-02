@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Bryan Emond Blais — Junior Cybersecurity Analyst. Interactive terminal résumé.">
+  <meta name="theme-color" content="#0c1014">
+  <title>Bryan Emond Blais</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1014'/%3E%3Ctext x='5' y='22' font-family='monospace' font-size='16' fill='%235af78e'%3E%3E_%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="window">
+    <div class="titlebar">
+      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="titletext">guest@bryan: ~</span>
+    </div>
+    <div class="term-body" id="term-body">
+      <div id="output" aria-live="polite"></div>
+      <div class="input-line" id="input-line" hidden>
+        <label for="cmd" id="prompt"></label>
+        <input id="cmd" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
+      </div>
+    </div>
+  </main>
+  <noscript><p class="noscript">This résumé is an interactive terminal and needs JavaScript.</p></noscript>
+  <script src="data.js"></script>
+  <script src="i18n.js"></script>
+  <script src="neofetch.js"></script>
+  <script src="snake.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
