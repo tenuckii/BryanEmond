@@ -7,6 +7,10 @@
   const input = document.getElementById('cmd');
   const promptEl = document.getElementById('prompt');
   const inputLine = document.getElementById('input-line');
+  const area = document.getElementById('term-area');
+  const ghost = document.getElementById('ghost');
+  const ghostTyped = ghost.querySelector('.ghost-typed');
+  const ghostRest = ghost.querySelector('.ghost-rest');
 
   /* ---------- language ---------- */
   let lang = (() => {
@@ -99,31 +103,39 @@
 
     cv(args) {
       const s = S();
-      const flags = { edu: false, cert: false, work: false, full: false };
-      const long = { '--education': 'edu', '--edu': 'edu', '--certificate': 'cert', '--cert': 'cert', '--work': 'work', '--full': 'full' };
-      const short = { e: 'edu', c: 'cert', w: 'work', f: 'full' };
+      /* sections[name] = 'basic' | 'full'. A grouped f (-ef) expands only the
+         sections in its own group; a standalone -f/--full expands every section. */
+      const sections = {};
+      let globalFull = false;
+      const long = { '--education': 'edu', '--edu': 'edu', '--certificate': 'cert', '--cert': 'cert', '--work': 'work' };
+      const short = { e: 'edu', c: 'cert', w: 'work' };
+      const bad = (o) => { print(fmt(s.cvInvalid, { o }), 'err'); print(fmt(s.cvTry)); };
+      const add = (sec, full) => { sections[sec] = (sections[sec] === 'full' || full) ? 'full' : 'basic'; };
       for (const a of args) {
         const arg = a.toLowerCase();
-        if (long[arg]) { flags[long[arg]] = true; continue; }
+        if (arg === '--full' || arg === '-f') { globalFull = true; continue; }
+        if (long[arg]) { add(long[arg], false); continue; }
         if (/^-[a-z]+$/.test(arg)) {
-          for (const ch of arg.slice(1)) {
-            if (!short[ch]) { print(fmt(s.cvInvalid, { o: ch }), 'err'); print(fmt(s.cvTry)); return; }
-            flags[short[ch]] = true;
-          }
+          const letters = arg.slice(1);
+          for (const ch of letters) if (ch !== 'f' && !short[ch]) return bad(ch);
+          const full = letters.includes('f');
+          if (/^f+$/.test(letters)) { globalFull = true; continue; }
+          for (const ch of letters) if (short[ch]) add(short[ch], full);
           continue;
         }
-        print(fmt(s.cvInvalid, { o: a.replace(/^-+/, '') }), 'err');
-        print(fmt(s.cvTry));
-        return;
+        return bad(a.replace(/^-+/, ''));
       }
-      if (!flags.edu && !flags.cert && !flags.work && !flags.full) {
+      const any = Object.keys(sections).length > 0;
+      if (!any && !globalFull) {
         print(esc(s.cvMissing), 'err');
         print(esc(s.cvUsage));
         print(fmt(s.cvTry));
         return;
       }
-      const all = flags.full && !flags.edu && !flags.cert && !flags.work;
-      const show = { work: all || flags.work, edu: all || flags.edu, cert: all || flags.cert };
+      const all = !any; // cv -f
+      if (all) sections.work = sections.edu = sections.cert = 'full';
+      if (globalFull) for (const k in sections) sections[k] = 'full';
+      const isFull = (k) => sections[k] === 'full';
 
       if (all) {
         print('<span class="name">' + esc(SITE.name) + '</span>');
@@ -136,10 +148,10 @@
       let first = true;
       const gap = () => { if (!first) blank(); first = false; };
 
-      if (show.work) { gap(); flags.full ? workFull() : workBrief(); }
-      if (show.edu) { gap(); flags.full ? eduFull() : eduBrief(); }
-      if (show.cert) { gap(); flags.full ? certFull() : certBrief(); }
-      if (!flags.full) { blank(); print('<span class="muted">' + fmt(s.fullTip) + '</span>'); }
+      if (sections.work) { gap(); isFull('work') ? workFull() : workBrief(); }
+      if (sections.edu) { gap(); isFull('edu') ? eduFull() : eduBrief(); }
+      if (sections.cert) { gap(); isFull('cert') ? certFull() : certBrief(); }
+      if (Object.values(sections).every((v) => v === 'basic')) { blank(); print('<span class="muted">' + fmt(s.fullTip) + '</span>'); }
     },
 
     whoami() {
@@ -185,7 +197,7 @@
       inputLine.hidden = true;
       body.classList.add('playing');
       const started = Snake.start({
-        host: body,
+        host: area,
         S: s,
         onExit(score, best) {
           body.classList.remove('playing');
@@ -327,6 +339,7 @@
     busy = false;
     inputLine.hidden = false;
     input.value = '';
+    updateGhost();
     focusInput();
     scroll();
   }
@@ -352,31 +365,71 @@
     scroll();
   }
 
+  const CV_FLAGS = ['-f', '-e', '-ef', '-w', '-wf', '-c', '-cf', '--full', '--education', '--edu', '--work', '--certificate', '--cert'];
+
+  /* candidates for the token being typed, given the tokens before it */
+  function candidatesFor(parts) {
+    if (parts.length === 1) return Object.keys(COMMANDS);
+    const c = parts[0].toLowerCase();
+    if (c === 'man' && parts.length === 2) return Object.keys(COMMANDS);
+    if (c === 'cv') return CV_FLAGS;
+    return [];
+  }
+
+  /* fish-style inline suggestion: history first, then commands/options */
+  let suggestion = '';
+  function suggest(v) {
+    if (!v.trim()) return '';
+    const lower = v.toLowerCase();
+    for (let i = history.length - 1; i >= 0; i--) {
+      if (history[i].length > v.length && history[i].toLowerCase().startsWith(lower)) return history[i];
+    }
+    const parts = v.split(' ');
+    const cur = parts[parts.length - 1].toLowerCase();
+    if (!cur) return '';
+    const m = candidatesFor(parts).find((c) => c.startsWith(cur) && c.length > cur.length);
+    return m ? v.slice(0, v.length - cur.length) + m : '';
+  }
+
+  function updateGhost() {
+    const v = input.value;
+    const atEnd = input.selectionStart === v.length;
+    suggestion = atEnd ? suggest(v) : '';
+    ghostTyped.textContent = v;
+    ghostRest.textContent = suggestion ? suggestion.slice(v.length) : '';
+  }
+
+  function acceptSuggestion() {
+    if (!suggestion) return false;
+    input.value = suggestion;
+    moveCaretEnd();
+    updateGhost();
+    return true;
+  }
+
   function complete() {
+    if (acceptSuggestion()) return;
     const v = input.value;
     const parts = v.split(/\s+/);
-    let candidates = [];
     const cur = parts[parts.length - 1];
-    if (parts.length === 1) candidates = Object.keys(COMMANDS);
-    else if (parts[0].toLowerCase() === 'man') candidates = Object.keys(COMMANDS);
-    else if (parts[0].toLowerCase() === 'cv') candidates = ['--education', '--edu', '--certificate', '--cert', '--work', '--full', '-e', '-c', '-w', '-f'];
-    const matches = candidates.filter((c) => c.startsWith(cur.toLowerCase()));
     if (!cur && parts.length === 1) return;
+    const matches = candidatesFor(parts).filter((c) => c.startsWith(cur.toLowerCase()));
     if (matches.length === 1) {
       parts[parts.length - 1] = matches[0];
       input.value = parts.join(' ') + ' ';
     } else if (matches.length > 1) {
-      // extend to the common prefix, then list options
-      let pre = matches[0];
-      for (const m of matches) while (!m.startsWith(pre)) pre = pre.slice(0, -1);
-      if (pre.length > cur.length) { parts[parts.length - 1] = pre; input.value = parts.join(' '); }
-      else {
-        print('<span class="echo">' + promptHTML() + ' ' + esc(v) + '</span>');
-        print(matches.map((m) => esc(m)).join('   '), 'muted');
-        scroll();
-      }
+      print('<span class="echo">' + promptHTML() + ' ' + esc(v) + '</span>');
+      print(matches.map((m) => esc(m)).join('   '), 'muted');
+      scroll();
     }
+    updateGhost();
   }
+
+  input.addEventListener('input', updateGhost);
+  input.addEventListener('keyup', (e) => { if (e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') updateGhost(); });
+  input.addEventListener('click', updateGhost);
+  ghostRest.addEventListener('mousedown', (e) => { e.preventDefault(); acceptSuggestion(); input.focus(); });
+  ghostRest.addEventListener('touchstart', (e) => { e.preventDefault(); acceptSuggestion(); input.focus(); }, { passive: false });
 
   input.addEventListener('keydown', (e) => {
     if (busy) { e.preventDefault(); return; }
@@ -384,6 +437,7 @@
       e.preventDefault();
       const v = input.value;
       input.value = '';
+      updateGhost();
       run(v);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
@@ -398,6 +452,9 @@
       hIndex++;
       input.value = hIndex === history.length ? draft : history[hIndex];
       moveCaretEnd();
+    } else if (e.key === 'ArrowRight' && suggestion && input.selectionStart === input.value.length) {
+      e.preventDefault();
+      acceptSuggestion();
     } else if (e.key === 'Tab') {
       e.preventDefault();
       complete();
@@ -408,12 +465,13 @@
       e.preventDefault();
       print('<span class="echo">' + promptHTML() + ' ' + esc(input.value) + '^C</span>');
       input.value = '';
+      updateGhost();
       scroll();
     }
   });
 
   function moveCaretEnd() {
-    requestAnimationFrame(() => { const n = input.value.length; input.setSelectionRange(n, n); });
+    requestAnimationFrame(() => { const n = input.value.length; input.setSelectionRange(n, n); updateGhost(); });
   }
 
   /* clickable commands */

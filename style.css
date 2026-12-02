@@ -1,5 +1,6 @@
 :root {
-  --page: #06080a;
+  --page: #020b1a;
+  --window: rgba(10, 14, 20, 0.86);
   --bg: #0c1014;
   --bar: #161b21;
   --grid: #151b21;
@@ -18,7 +19,7 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
-  background: radial-gradient(ellipse at top, #10161c 0%, var(--page) 70%);
+  background: var(--page);
   color: var(--fg);
   font: 14px/1.5 var(--font);
   display: flex;
@@ -27,14 +28,46 @@ body {
   height: 100dvh;
 }
 
+/* animated blue gradient background */
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(125deg, #020b1a 0%, #062a55 25%, #0b4a8f 45%, #05305f 65%, #020b1a 100%);
+  background-size: 300% 300%;
+  animation: bg-shift 22s ease-in-out infinite alternate;
+}
+.bg i {
+  position: absolute;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: .55;
+  will-change: transform;
+}
+.bg i:nth-child(1) { background: radial-gradient(circle, #1e6fd9 0%, transparent 65%); top: -20vmax; left: -15vmax; animation: drift-a 26s ease-in-out infinite alternate; }
+.bg i:nth-child(2) { background: radial-gradient(circle, #0aa2d8 0%, transparent 65%); bottom: -25vmax; right: -15vmax; animation: drift-b 31s ease-in-out infinite alternate; }
+.bg i:nth-child(3) { background: radial-gradient(circle, #2b3fd1 0%, transparent 65%); top: 30%; left: 35%; width: 45vmax; height: 45vmax; opacity: .4; animation: drift-c 37s ease-in-out infinite alternate; }
+@keyframes bg-shift { 0% { background-position: 0% 30%; } 100% { background-position: 100% 70%; } }
+@keyframes drift-a { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(35vw, 25vh) scale(1.25); } }
+@keyframes drift-b { 0% { transform: translate(0, 0) scale(1.1); } 100% { transform: translate(-40vw, -30vh) scale(.9); } }
+@keyframes drift-c { 0% { transform: translate(-20vw, 10vh) scale(.9); } 100% { transform: translate(15vw, -20vh) scale(1.2); } }
+@media (prefers-reduced-motion: reduce) {
+  .bg, .bg i { animation: none; }
+}
+
 .window {
   width: 100%;
   max-width: 1100px;
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
-  border: 1px solid var(--border);
+  background: var(--window);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(87, 199, 255, .18);
   border-radius: 10px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, .55);
   overflow: hidden;
@@ -47,7 +80,7 @@ body {
   justify-content: center;
   height: 34px;
   flex: none;
-  background: var(--bar);
+  background: rgba(22, 27, 33, .9);
   border-bottom: 1px solid var(--border);
   color: var(--muted);
   font-size: 13px;
@@ -57,9 +90,10 @@ body {
 .dots i:nth-child(2) { background: #ffbd2e; }
 .dots i:nth-child(3) { background: #27c93f; }
 
+.term-area { position: relative; flex: 1; min-height: 0; }
 .term-body {
-  position: relative;
-  flex: 1;
+  position: absolute;
+  inset: 0;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 14px 18px 18px;
@@ -78,9 +112,22 @@ body {
 .input-line { display: flex; align-items: center; gap: .6ch; }
 .input-line[hidden] { display: none; }
 #prompt { white-space: nowrap; flex: none; }
+.input-wrap { position: relative; flex: 1; min-width: 0; }
+.ghost {
+  position: absolute;
+  inset: 0;
+  white-space: pre;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+.ghost-typed { visibility: hidden; }
+.ghost-rest { color: var(--muted); opacity: .75; pointer-events: auto; cursor: pointer; }
 #cmd {
-  flex: 1;
-  min-width: 0;
+  position: relative;
+  display: block;
+  width: 100%;
+  line-height: inherit;
   background: transparent;
   border: 0;
   outline: 0;
@@ -154,6 +201,7 @@ td:first-child { color: var(--accent); }
   background: var(--bg);
   outline: none;
   z-index: 5;
+  border-radius: 0 0 10px 10px;
   padding: 10px 14px 14px;
 }
 .snake-bar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 2ch; padding-bottom: 8px; color: var(--muted); }
@@ -167,7 +215,7 @@ td:first-child { color: var(--accent); }
   body { padding: 0; font-size: 13px; }
   .window { border-radius: 0; border: 0; }
   .term-body { padding: 10px 12px 14px; }
-  #cmd { font-size: 16px; } /* prevents iOS zoom on focus */
+  .input-wrap { font-size: 16px; } /* prevents iOS zoom on focus */
   .neofetch { flex-direction: column; gap: 6px; }
   .nf-ascii { font-size: 11px; }
   .kv { grid-template-columns: 1fr; gap: 0; margin-bottom: 4px; }

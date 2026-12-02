@@ -10,16 +10,22 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
   <main class="window">
     <div class="titlebar">
       <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
       <span class="titletext">guest@bryan: ~</span>
     </div>
-    <div class="term-body" id="term-body">
-      <div id="output" aria-live="polite"></div>
-      <div class="input-line" id="input-line" hidden>
-        <label for="cmd" id="prompt"></label>
-        <input id="cmd" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
+    <div class="term-area" id="term-area">
+      <div class="term-body" id="term-body">
+        <div id="output" aria-live="polite"></div>
+        <div class="input-line" id="input-line" hidden>
+          <label for="cmd" id="prompt"></label>
+          <div class="input-wrap">
+            <span class="ghost" id="ghost" aria-hidden="true"><span class="ghost-typed"></span><span class="ghost-rest"></span></span>
+            <input id="cmd" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
+          </div>
+        </div>
       </div>
     </div>
   </main>

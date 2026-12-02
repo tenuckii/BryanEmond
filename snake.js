@@ -66,11 +66,11 @@ const Snake = (() => {
       queue = [];
       score = 0;
       speed = 120;
-      state = 'play';
+      state = 'ready';
       placeFood();
       updateBar();
       draw();
-      schedule();
+      overlay('SNAKE', '', S.snakeReady);
     }
 
     function schedule() {
@@ -145,6 +145,16 @@ const Snake = (() => {
     }
 
     function turn(x, y) {
+      if (state === 'ready') {
+        // first key starts the game; pressing "backwards" flips the snake instead of killing it
+        if (x === -dir.x && y === -dir.y) snake.reverse();
+        dir = { x, y };
+        queue = [];
+        state = 'play';
+        draw();
+        schedule();
+        return;
+      }
       if (state !== 'play') return;
       const last = queue.length ? queue[queue.length - 1] : dir;
       if ((x === -last.x && y === -last.y) || (x === last.x && y === last.y)) return;
@@ -205,6 +215,7 @@ const Snake = (() => {
       if (food && (food.x >= cols || food.y >= rows)) placeFood();
       draw();
       if (state === 'pause') overlay(S.snakePaused, '', 'P');
+      if (state === 'ready') overlay('SNAKE', '', S.snakeReady);
       if (state === 'over') overlay(S.snakeOver, S.snakeScore + ': ' + lastScore + '   ' + S.snakeBest + ': ' + best, S.snakeRestart);
     }
 
