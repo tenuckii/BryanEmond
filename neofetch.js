@@ -68,14 +68,29 @@ const Neofetch = (() => {
     return null;
   }
 
+  /* Browsers often report a generic or rounded GPU model for privacy
+     (e.g. a GTX 980 for any recent NVIDIA card), so only the brand is shown. */
   function gpuOf() {
     try {
       const c = document.createElement('canvas');
       const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
       if (!gl) return null;
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
-      const r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
-      return String(r).replace(/^ANGLE \((.*)\)$/, '$1').replace(/, (Direct3D|OpenGL|Vulkan|Metal).*$/i, '').replace(/\s+\(0x[0-9a-f]+\)/i, '');
+      const info = ext
+        ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) + ' ' + gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)
+        : gl.getParameter(gl.VENDOR) + ' ' + gl.getParameter(gl.RENDERER);
+      const brands = [
+        ['NVIDIA', /nvidia|geforce|quadro|rtx|gtx/i],
+        ['AMD', /\bamd\b|radeon|\bati\b/i],
+        ['Intel', /intel/i],
+        ['Apple', /apple/i],
+        ['Qualcomm', /qualcomm|adreno/i],
+        ['ARM', /\barm\b|mali/i],
+        ['Imagination', /powervr|imagination/i],
+        ['Software', /swiftshader|llvmpipe|basic render|software/i],
+      ];
+      for (const [name, re] of brands) if (re.test(info)) return name;
+      return null;
     } catch (e) { return null; }
   }
 
